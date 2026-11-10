@@ -6,11 +6,11 @@ public sealed class Quiz
 
     public required Question[] Questions { get; init; }
 
-    public int Score { get; init; }
+    public int Score { get; set; }
 
-    public int Percentage { get; init; }
+    public int Percentage { get; set; }
 
     public required string User { get; set; }
 
-    public DateTime DateTime { get; init; }
+    public DateTime DateTime { get; set; }
 }
