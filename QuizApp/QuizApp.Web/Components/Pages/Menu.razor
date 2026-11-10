@@ -75,6 +75,8 @@ else
 
         try
         {
+            await SessionStorage.RemoveAsync(SessionStorageKeys.CurrentQuiz);
+            await SessionStorage.RemoveAsync(SessionStorageKeys.QuizProgress);
             await SessionStorage.SetAsync(SessionStorageKeys.QuizTemplate, template);
             Navigation.NavigateTo("/quiz");
         }

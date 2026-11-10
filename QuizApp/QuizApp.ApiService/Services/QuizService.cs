@@ -49,12 +49,18 @@ public sealed class QuizService(IRepository repository)
         ArgumentException.ThrowIfNullOrWhiteSpace(submittedQuiz.Category);
         ArgumentException.ThrowIfNullOrWhiteSpace(submittedQuiz.User);
 
-        if (submittedQuiz.Questions.Length == 0)
+        if (submittedQuiz.Questions is null || submittedQuiz.Questions.Length != DefaultQuestionCount)
         {
-            throw new ArgumentException("A completed quiz must include questions.", nameof(submittedQuiz));
+            throw new ArgumentException($"A completed quiz must include exactly {DefaultQuestionCount} questions.", nameof(submittedQuiz));
         }
 
-        var positions = submittedQuiz.Questions.Select(question => question.Position).ToArray();
+        var submittedQuestions = submittedQuiz.Questions;
+        if (submittedQuestions.Any(question => question is null))
+        {
+            throw new ArgumentException("A completed quiz cannot include null questions.", nameof(submittedQuiz));
+        }
+
+        var positions = submittedQuestions.Select(question => question.Position).ToArray();
         if (positions.Distinct().Count() != positions.Length)
         {
             throw new ArgumentException("Quiz questions must have unique positions.", nameof(submittedQuiz));
@@ -62,7 +68,7 @@ public sealed class QuizService(IRepository repository)
 
         var canonicalQuestions = repository.GetQuestions(submittedQuiz.Category, positions);
         var completedQuestions = canonicalQuestions
-            .Select((canonicalQuestion, index) => ApplySelection(canonicalQuestion, submittedQuiz.Questions[index]))
+            .Select((canonicalQuestion, index) => ApplySelection(canonicalQuestion, submittedQuestions[index]))
             .ToArray();
         var score = completedQuestions.Count(question =>
             question.Alternatives.Any(alternative => alternative.Selected && alternative.Correct));
@@ -83,7 +89,9 @@ public sealed class QuizService(IRepository repository)
 
     private static Question ApplySelection(Question canonicalQuestion, Question submittedQuestion)
     {
-        if (submittedQuestion.Alternatives.Length != canonicalQuestion.Alternatives.Length)
+        if (submittedQuestion.Alternatives is null ||
+            submittedQuestion.Alternatives.Length != canonicalQuestion.Alternatives.Length ||
+            submittedQuestion.Alternatives.Any(alternative => alternative is null))
         {
             throw new ArgumentException("Submitted alternatives do not match the quiz question.", nameof(submittedQuestion));
         }

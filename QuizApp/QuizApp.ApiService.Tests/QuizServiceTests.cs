@@ -70,6 +70,27 @@ public sealed class QuizServiceTests
         Assert.Equal(0, recordedQuiz.Score);
     }
 
+    [Fact]
+    public void FinishQuiz_RejectsIncompleteQuiz()
+    {
+        var service = CreateService();
+        var startedQuiz = service.StartQuiz(new QuizTemplate
+        {
+            Category = "prompt engineering",
+            Questions = 5
+        });
+        var incompleteQuiz = new Quiz
+        {
+            Category = startedQuiz.Category,
+            Questions = [startedQuiz.Questions[0]],
+            User = "Ada"
+        };
+
+        var exception = Assert.Throws<ArgumentException>(() => service.FinishQuiz(incompleteQuiz));
+
+        Assert.Contains("exactly 5 questions", exception.Message);
+    }
+
     private static QuizService CreateService()
     {
         return new QuizService(new InMemoryQuizRepository());

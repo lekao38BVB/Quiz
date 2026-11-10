@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using System.Net;
 using Domain.Models;
 using Microsoft.AspNetCore.Mvc.Testing;
 
@@ -38,5 +39,19 @@ public sealed class QuizEndpointsTests(WebApplicationFactory<Program> factory)
         Assert.Equal(5, completedQuiz.Score);
         Assert.Equal(100, completedQuiz.Percentage);
         Assert.NotEqual(default, completedQuiz.DateTime);
+    }
+
+    [Fact]
+    public async Task FinishQuiz_RejectsNullQuestionPayload()
+    {
+        using var client = factory.CreateClient();
+        using var content = new StringContent(
+            """{"category":"agent design","questions":null,"user":"Ada"}""",
+            System.Text.Encoding.UTF8,
+            "application/json");
+
+        using var response = await client.PostAsync("/quiz/finish", content);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 }

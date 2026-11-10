@@ -9,6 +9,16 @@
 - assistant_response_summary: "Summarized the .NET Aspire solution: host, API service, web frontend, and shared service defaults."
 - files_affected: ".chat-history/log.md"
 ---
+- timestamp: "2026-11-10T13:06:07.783-03:00"
+- user_prompt: "Apply the necessary changes to fix the review alerts."
+- assistant_response_summary: "Cleared stale quiz session keys on template selection; required complete five-question submissions and rejected null question payloads with 400 responses; added regression tests."
+- files_affected: "QuizApp.Web/Components/Pages/Menu.razor, QuizApp.ApiService/Services/QuizService.cs, QuizApp.ApiService.Tests/QuizServiceTests.cs, QuizApp.ApiService.Tests/QuizEndpointsTests.cs, .chat-history/log.md"
+---
+- timestamp: "2026-11-10T13:03:30.607-03:00"
+- user_prompt: "Review the current implementation."
+- assistant_response_summary: "Reviewed the quiz implementation and identified incomplete-quiz scoring, stale session quiz state when changing templates, and null-payload validation issues."
+- files_affected: ".chat-history/log.md"
+---
 - timestamp: "2026-11-10T12:31:57.074-03:00"
 - user_prompt: "create a class lib project 'Domain' and use 'Domain' as reference lib for @Web and @ApiService projects."
 - assistant_response_summary: "Created the net10.0 Domain class library, added it to QuizApp.sln, and added ProjectReference entries from QuizApp.Web and QuizApp.ApiService."
