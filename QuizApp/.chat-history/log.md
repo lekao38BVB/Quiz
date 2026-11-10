@@ -14,6 +14,16 @@
 - assistant_response_summary: "Cleared stale quiz session keys on template selection; required complete five-question submissions and rejected null question payloads with 400 responses; added regression tests."
 - files_affected: "QuizApp.Web/Components/Pages/Menu.razor, QuizApp.ApiService/Services/QuizService.cs, QuizApp.ApiService.Tests/QuizServiceTests.cs, QuizApp.ApiService.Tests/QuizEndpointsTests.cs, .chat-history/log.md"
 ---
+- timestamp: "2026-11-10T13:10:34.427-03:00"
+- user_prompt: "After loading /menu, getTemplates returns 200 but no templates are displayed."
+- assistant_response_summary: "Fixed Menu.OnAfterRenderAsync to call StateHasChanged after GetTemplatesAsync completes, ensuring the successful template response rerenders the page."
+- files_affected: "QuizApp.Web/Components/Pages/Menu.razor, .chat-history/log.md"
+---
+- timestamp: "2026-11-10T13:14:06.815-03:00"
+- user_prompt: "After displaying the quiz results popup, enable navigation in QuizControl to check answers."
+- assistant_response_summary: "Added a Review answers action to the results popup that closes the modal and returns the user to QuizControl, where Back navigation remains available."
+- files_affected: "QuizApp.Web/Components/Pages/QuizPage.razor, .chat-history/log.md"
+---
 - timestamp: "2026-11-10T13:03:30.607-03:00"
 - user_prompt: "Review the current implementation."
 - assistant_response_summary: "Reviewed the quiz implementation and identified incomplete-quiz scoring, stale session quiz state when changing templates, and null-payload validation issues."

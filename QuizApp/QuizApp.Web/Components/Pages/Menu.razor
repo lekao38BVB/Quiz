@@ -46,6 +46,7 @@ else
         if (firstRender)
         {
             await LoadTemplatesAsync();
+            StateHasChanged();
         }
     }
 

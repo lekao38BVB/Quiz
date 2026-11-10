@@ -56,6 +56,7 @@ else if (_template is not null)
                     <p>Percentage: @_result.Percentage%</p>
                 </div>
                 <div class="modal-footer">
+                    <button class="btn btn-outline-primary" @onclick="ReviewAnswers">Review answers</button>
                     <button class="btn btn-secondary" @onclick="GoToMenuAsync" disabled="@_isFinishing">Back to menu</button>
                     <button class="btn btn-primary" @onclick="RetakeAsync" disabled="@_isFinishing">Retake quiz</button>
                 </div>
@@ -187,6 +188,11 @@ else if (_template is not null)
         _result = null;
         _hasStarted = false;
         await StartQuizAsync();
+    }
+
+    private void ReviewAnswers()
+    {
+        _showResult = false;
     }
 
     private async Task GoToMenuAsync()
