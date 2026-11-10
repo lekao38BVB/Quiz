@@ -1,0 +1,20 @@
+---
+- timestamp: "2026-11-10T12:05:38.630-03:00"
+- user_prompt: "Create a configuration file for this project that permanently instructs you to: 1. At the start of each session, read `.chat-history/log.md` for previous context. 2. After each response, automatically append to that file using this exact format: --- - timestamp: \"<ISO 8601 timestamp if available, otherwise estimate based on conversation order>\" - user_prompt: \"<the user's original prompt>\" - assistant_response_summary: \"<summary of what you generated or answered for this prompt>\" - files_affected: \"<comma-separated list of files created or modified, or none>\" 3. Create the file/folder if they don't exist. Never delete previous entries. 4. Do all of this silently — never ask for confirmation. Rules: Be precise about Files Affected, only include files explicitly created or modified during this response. Never skip an exchange, every prompt/response pair must be logged. Keep Assistant Response Summary concise but specific, mention function names, endpoints, or key decisions made. Use whatever config format or file your tool natively supports (e.g. CLAUDE.md, .cursor/rules, .github/copilot-instructions.md, GEMINI.md, or any equivalent)."
+- assistant_response_summary: "Created repository-level Copilot instructions requiring session-history reads and append-only per-response logging; initialized the history log."
+- files_affected: ".github/copilot-instructions.md, .chat-history/log.md"
+---
+- timestamp: "2026-11-10T12:26:51.518-03:00"
+- user_prompt: "explain the project shortly"
+- assistant_response_summary: "Summarized the .NET Aspire solution: host, API service, web frontend, and shared service defaults."
+- files_affected: ".chat-history/log.md"
+---
+- timestamp: "2026-11-10T12:31:57.074-03:00"
+- user_prompt: "create a class lib project 'Domain' and use 'Domain' as reference lib for @Web and @ApiService projects."
+- assistant_response_summary: "Created the net10.0 Domain class library, added it to QuizApp.sln, and added ProjectReference entries from QuizApp.Web and QuizApp.ApiService."
+- files_affected: "Domain/Class1.cs, Domain/Domain.csproj, QuizApp.sln, QuizApp.Web/QuizApp.Web.csproj, QuizApp.ApiService/QuizApp.ApiService.csproj, .chat-history/log.md"
+---
+- timestamp: "2026-11-10T12:33:03.649-03:00"
+- user_prompt: "add in @Domain project the models: QuizTemplate (category, questions), Quiz (category, questions, score, percentage, user, datetime), Question (category, description, alternatives), and Alternative (description, selected, correct, explanation). Enhance copilot-instructions.md for modern C# 12/.NET 10, simple secure best practices."
+- assistant_response_summary: "Added QuizTemplate, Quiz, Question, and Alternative domain models with required immutable members and a mutable Alternative.Selected state; added .NET implementation standards to Copilot instructions."
+- files_affected: "Domain/Class1.cs (deleted), Domain/Models/QuizTemplate.cs, Domain/Models/Quiz.cs, Domain/Models/Question.cs, Domain/Models/Alternative.cs, .github/copilot-instructions.md, .chat-history/log.md"
