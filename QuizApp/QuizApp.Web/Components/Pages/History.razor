@@ -1,0 +1,114 @@
+@page "/history"
+@rendermode InteractiveServer
+@inject QuizApiClient QuizApi
+@inject SessionStorageService SessionStorage
+
+<PageTitle>Quiz history</PageTitle>
+
+<h1>Quiz history</h1>
+
+@if (_isLoading)
+{
+    <p>Loading your quiz history...</p>
+}
+else if (_isMissingUser)
+{
+    <div class="alert alert-warning" role="alert">
+        Enter your name on the <a href="/">welcome page</a> to view your history.
+    </div>
+}
+else if (_errorMessage is not null)
+{
+    <div class="alert alert-danger" role="alert">
+        <p>@_errorMessage</p>
+        <button class="btn btn-outline-danger" @onclick="LoadHistoryAsync">Try again</button>
+    </div>
+}
+else if (_history.Count == 0)
+{
+    <div class="alert alert-info" role="status">You have not completed any quizzes yet.</div>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th scope="col">Category</th>
+                <th scope="col">Score</th>
+                <th scope="col">Percentage</th>
+                <th scope="col">Date and time</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var quiz in _history.OrderBy(item => item.DateTime))
+            {
+                <tr>
+                    <td>@quiz.Category</td>
+                    <td>@quiz.Score</td>
+                    <td>@quiz.Percentage%</td>
+                    <td>@quiz.DateTime.ToLocalTime().ToString("g")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private string? _errorMessage;
+    private IReadOnlyList<QuizHistoryItem> _history = [];
+    private bool _isLoading = true;
+    private bool _isMissingUser;
+    private string? _user;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            _user = await SessionStorage.GetStringAsync(SessionStorageKeys.User);
+            _isMissingUser = string.IsNullOrWhiteSpace(_user);
+
+            if (!_isMissingUser)
+            {
+                await LoadHistoryAsync();
+            }
+        }
+        catch (Exception)
+        {
+            _errorMessage = "Your quiz history could not be loaded. Please try again.";
+        }
+        finally
+        {
+            _isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task LoadHistoryAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_user))
+        {
+            return;
+        }
+
+        _isLoading = true;
+        _errorMessage = null;
+
+        try
+        {
+            _history = await QuizApi.GetHistoryAsync(_user);
+        }
+        catch (Exception)
+        {
+            _errorMessage = "Your quiz history could not be loaded. Please try again.";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+}

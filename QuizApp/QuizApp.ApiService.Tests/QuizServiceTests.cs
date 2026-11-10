@@ -91,6 +91,26 @@ public sealed class QuizServiceTests
         Assert.Contains("exactly 5 questions", exception.Message);
     }
 
+    [Fact]
+    public void GetHistory_FiltersByUserAndSortsByDateAscending()
+    {
+        var repository = new InMemoryQuizRepository();
+        var service = new QuizService(repository);
+        var earlier = new DateTime(2026, 1, 1, 10, 0, 0, DateTimeKind.Utc);
+        var later = earlier.AddDays(1);
+
+        repository.AddQuiz(CreateCompletedQuiz("Ada", 5, 100, later));
+        repository.AddQuiz(CreateCompletedQuiz("Bob", 4, 80, earlier));
+        repository.AddQuiz(CreateCompletedQuiz("Ada", 3, 60, earlier));
+
+        var history = service.GetHistory("Ada");
+
+        Assert.Equal(2, history.Count);
+        Assert.Equal([earlier, later], history.Select(item => item.DateTime));
+        Assert.All(history, item => Assert.Equal("agent design", item.Category));
+        Assert.Equal([60, 100], history.Select(item => item.Percentage));
+    }
+
     private static QuizService CreateService()
     {
         return new QuizService(new InMemoryQuizRepository());
@@ -112,6 +132,19 @@ public sealed class QuizServiceTests
                 Correct = true,
                 Explanation = alternative.Explanation
             }).ToArray()
+        };
+    }
+
+    private static Quiz CreateCompletedQuiz(string user, int score, int percentage, DateTime dateTime)
+    {
+        return new Quiz
+        {
+            Category = "agent design",
+            Questions = [],
+            Score = score,
+            Percentage = percentage,
+            User = user,
+            DateTime = dateTime
         };
     }
 }

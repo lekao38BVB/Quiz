@@ -24,6 +24,21 @@
 - assistant_response_summary: "Added a Review answers action to the results popup that closes the modal and returns the user to QuizControl, where Back navigation remains available."
 - files_affected: "QuizApp.Web/Components/Pages/QuizPage.razor, .chat-history/log.md"
 ---
+- timestamp: "2026-11-10T13:16:23.030-03:00"
+- user_prompt: "Plan a history feature with a routable QuizWeb History page and matching QuizApiService endpoint/service method for user-filtered quiz results."
+- assistant_response_summary: "Planned a compact QuizHistoryItem API contract, ascending service/page sorting, typed client retrieval, History navigation, loading/empty/error UI states, and focused validation."
+- files_affected: ".chat-history/log.md, C:/Users/Joao/.copilot/session-state/419c4896-722e-4b1d-a9b5-e3b90fef9a6d/plan.md"
+---
+- timestamp: "2026-11-10T13:18:43.345-03:00"
+- user_prompt: "Execute the History plan."
+- assistant_response_summary: "Implemented QuizHistoryItem, sorted user history service and endpoint, QuizApiClient.GetHistoryAsync, the routable History table page, navigation, and history API tests."
+- files_affected: "Domain/Models/QuizHistoryItem.cs, QuizApp.ApiService/Services/QuizService.cs, QuizApp.ApiService/Endpoints/QuizEndpoints.cs, QuizApp.Web/QuizApiClient.cs, QuizApp.Web/Components/Pages/History.razor, QuizApp.Web/Components/Layout/NavMenu.razor, QuizApp.ApiService.Tests/QuizServiceTests.cs, QuizApp.ApiService.Tests/QuizEndpointsTests.cs, .chat-history/log.md, C:/Users/Joao/.copilot/session-state/419c4896-722e-4b1d-a9b5-e3b90fef9a6d/plan.md"
+---
+- timestamp: "2026-11-10T13:24:05.835-03:00"
+- user_prompt: "Return category in QuizHistoryItem so it can be displayed on the History page."
+- assistant_response_summary: "Added Category to QuizHistoryItem, mapped it from stored quizzes, rendered a Category table column, and extended history tests."
+- files_affected: "Domain/Models/QuizHistoryItem.cs, QuizApp.ApiService/Services/QuizService.cs, QuizApp.Web/Components/Pages/History.razor, QuizApp.ApiService.Tests/QuizServiceTests.cs, QuizApp.ApiService.Tests/QuizEndpointsTests.cs, .chat-history/log.md, C:/Users/Joao/.copilot/session-state/419c4896-722e-4b1d-a9b5-e3b90fef9a6d/plan.md"
+---
 - timestamp: "2026-11-10T13:03:30.607-03:00"
 - user_prompt: "Review the current implementation."
 - assistant_response_summary: "Reviewed the quiz implementation and identified incomplete-quiz scoring, stale session quiz state when changing templates, and null-payload validation issues."

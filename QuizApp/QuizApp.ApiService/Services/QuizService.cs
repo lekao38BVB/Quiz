@@ -87,6 +87,22 @@ public sealed class QuizService(IRepository repository)
         return completedQuiz;
     }
 
+    public IReadOnlyList<QuizHistoryItem> GetHistory(string user)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(user);
+
+        return repository.GetHistory(user.Trim())
+            .OrderBy(quiz => quiz.DateTime)
+            .Select(quiz => new QuizHistoryItem
+            {
+                Category = quiz.Category,
+                Score = quiz.Score,
+                Percentage = quiz.Percentage,
+                DateTime = quiz.DateTime
+            })
+            .ToArray();
+    }
+
     private static Question ApplySelection(Question canonicalQuestion, Question submittedQuestion)
     {
         if (submittedQuestion.Alternatives is null ||

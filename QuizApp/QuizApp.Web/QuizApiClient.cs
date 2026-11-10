@@ -20,6 +20,16 @@ public sealed class QuizApiClient(HttpClient httpClient)
         return PostForQuizAsync("/quiz/finish", quiz, cancellationToken);
     }
 
+    public async Task<IReadOnlyList<QuizHistoryItem>> GetHistoryAsync(
+        string user,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(user);
+
+        var endpoint = $"/quiz/history?user={Uri.EscapeDataString(user)}";
+        return await httpClient.GetFromJsonAsync<QuizHistoryItem[]>(endpoint, cancellationToken) ?? [];
+    }
+
     private async Task<Quiz> PostForQuizAsync<TRequest>(
         string endpoint,
         TRequest request,

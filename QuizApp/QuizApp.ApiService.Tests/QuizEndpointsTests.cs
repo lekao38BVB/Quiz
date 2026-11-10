@@ -54,4 +54,49 @@ public sealed class QuizEndpointsTests(WebApplicationFactory<Program> factory)
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
+
+    [Fact]
+    public async Task HistoryEndpoint_ReturnsOnlyTheRequestedUsersCompletedQuizzes()
+    {
+        using var client = factory.CreateClient();
+        var user = $"history-{Guid.NewGuid():N}";
+        var template = Assert.Single(
+            (await client.GetFromJsonAsync<QuizTemplate[]>("/quiz/templates"))!,
+            candidate => candidate.Category == "prompt engineering");
+
+        using var startResponse = await client.PostAsJsonAsync("/quiz", template);
+        var quiz = await startResponse.Content.ReadFromJsonAsync<Quiz>();
+        Assert.NotNull(quiz);
+
+        foreach (var question in quiz.Questions)
+        {
+            foreach (var alternative in question.Alternatives)
+            {
+                alternative.Selected = alternative.Correct;
+            }
+        }
+
+        quiz.User = user;
+        using var finishResponse = await client.PostAsJsonAsync("/quiz/finish", quiz);
+        finishResponse.EnsureSuccessStatusCode();
+
+        var history = await client.GetFromJsonAsync<QuizHistoryItem[]>(
+            $"/quiz/history?user={Uri.EscapeDataString(user)}");
+
+        var result = Assert.Single(history!);
+        Assert.Equal("prompt engineering", result.Category);
+        Assert.Equal(5, result.Score);
+        Assert.Equal(100, result.Percentage);
+        Assert.NotEqual(default, result.DateTime);
+    }
+
+    [Fact]
+    public async Task HistoryEndpoint_RejectsBlankUser()
+    {
+        using var client = factory.CreateClient();
+
+        using var response = await client.GetAsync("/quiz/history?user=%20");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
 }
