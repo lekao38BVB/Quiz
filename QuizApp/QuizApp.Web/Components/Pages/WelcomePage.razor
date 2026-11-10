@@ -1,0 +1,78 @@
+@page "/"
+@rendermode InteractiveServer
+@inject SessionStorageService SessionStorage
+@inject NavigationManager Navigation
+
+<PageTitle>Welcome</PageTitle>
+
+@if (!_isReady)
+{
+    <p>Loading your session...</p>
+}
+else
+{
+    <section class="col-md-8 col-lg-6">
+        <h1>Welcome to QuizApp</h1>
+        <p>Enter your name to start exploring quizzes.</p>
+
+        <label class="form-label" for="user-name">Your name</label>
+        <input id="user-name" class="form-control" @bind="_name" autocomplete="name" />
+
+        @if (_errorMessage is not null)
+        {
+            <p class="text-danger mt-2" role="alert">@_errorMessage</p>
+        }
+
+        <button class="btn btn-primary mt-3" @onclick="ContinueAsync" disabled="@string.IsNullOrWhiteSpace(_name)">
+            Continue
+        </button>
+    </section>
+}
+
+@code {
+    private string _name = string.Empty;
+    private string? _errorMessage;
+    private bool _isReady;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            _name = await SessionStorage.GetStringAsync(SessionStorageKeys.User) ?? string.Empty;
+        }
+        catch (Exception)
+        {
+            _errorMessage = "Your saved name could not be loaded. Please enter it again.";
+        }
+        finally
+        {
+            _isReady = true;
+            StateHasChanged();
+        }
+    }
+
+    private async Task ContinueAsync()
+    {
+        var name = _name.Trim();
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            _errorMessage = "Enter your name to continue.";
+            return;
+        }
+
+        try
+        {
+            await SessionStorage.SetStringAsync(SessionStorageKeys.User, name);
+            Navigation.NavigateTo("/menu");
+        }
+        catch (Exception)
+        {
+            _errorMessage = "Your name could not be saved. Please try again.";
+        }
+    }
+}

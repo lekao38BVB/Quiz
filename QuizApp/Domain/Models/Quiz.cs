@@ -10,7 +10,7 @@ public sealed class Quiz
 
     public int Percentage { get; init; }
 
-    public required string User { get; init; }
+    public required string User { get; set; }
 
     public DateTime DateTime { get; init; }
 }

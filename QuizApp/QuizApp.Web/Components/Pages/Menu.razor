@@ -1,0 +1,87 @@
+@page "/menu"
+@rendermode InteractiveServer
+@inject QuizApiClient QuizApi
+@inject SessionStorageService SessionStorage
+@inject NavigationManager Navigation
+
+<PageTitle>Quiz menu</PageTitle>
+
+<h1>Choose a quiz</h1>
+
+@if (_isLoading)
+{
+    <p>Loading quiz categories...</p>
+}
+else if (_errorMessage is not null)
+{
+    <div class="alert alert-danger" role="alert">
+        <p>@_errorMessage</p>
+        <button class="btn btn-outline-danger" @onclick="LoadTemplatesAsync">Try again</button>
+    </div>
+}
+else if (_templates.Count == 0)
+{
+    <div class="alert alert-info" role="status">No quizzes are available right now. Please try again later.</div>
+}
+else
+{
+    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+        @foreach (var template in _templates)
+        {
+            <div class="col">
+                <QuizTemplateCard Template="template" OnTakeQuiz="SelectTemplateAsync" IsSelecting="@(_selectedTemplate == template)" />
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private IReadOnlyList<QuizTemplate> _templates = [];
+    private QuizTemplate? _selectedTemplate;
+    private string? _errorMessage;
+    private bool _isLoading = true;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await LoadTemplatesAsync();
+        }
+    }
+
+    private async Task LoadTemplatesAsync()
+    {
+        _isLoading = true;
+        _errorMessage = null;
+
+        try
+        {
+            _templates = await QuizApi.GetTemplatesAsync();
+        }
+        catch (Exception)
+        {
+            _errorMessage = "Quiz categories could not be loaded. Please try again.";
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task SelectTemplateAsync(QuizTemplate template)
+    {
+        _selectedTemplate = template;
+        _errorMessage = null;
+
+        try
+        {
+            await SessionStorage.SetAsync(SessionStorageKeys.QuizTemplate, template);
+            Navigation.NavigateTo("/quiz");
+        }
+        catch (Exception)
+        {
+            _selectedTemplate = null;
+            _errorMessage = "Your quiz selection could not be saved. Please try again.";
+        }
+    }
+}

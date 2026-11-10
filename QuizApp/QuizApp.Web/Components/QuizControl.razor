@@ -1,0 +1,234 @@
+@inject SessionStorageService SessionStorage
+
+@if (_isLoading)
+{
+    <p>Loading your questions...</p>
+}
+else if (_loadErrorMessage is not null)
+{
+    <div class="alert alert-danger" role="alert">@_loadErrorMessage</div>
+}
+else if (_quiz is not null && _progress is not null)
+{
+    var question = _quiz.Questions[_progress.CurrentQuestionIndex];
+    var isAnswered = _progress.Answered[_progress.CurrentQuestionIndex];
+
+    <section class="col-lg-8">
+        <p class="text-muted">@(_progress.CurrentQuestionIndex + 1)/@_quiz.Questions.Length</p>
+        <h1 class="h3">@question.Description</h1>
+
+        <div class="vstack gap-3 mt-4">
+            @for (var index = 0; index < question.Alternatives.Length; index++)
+            {
+                var alternativeIndex = index;
+                var alternative = question.Alternatives[alternativeIndex];
+
+                <label class="border rounded p-3 @GetAlternativeClass(alternative, isAnswered)">
+                    <input type="radio"
+                           name="@($"question-{_progress.CurrentQuestionIndex}")"
+                           checked="@alternative.Selected"
+                           disabled="@isAnswered"
+                           @onchange="() => SelectAlternative(alternativeIndex)" />
+                    @alternative.Description
+
+                    @if (isAnswered && (alternative.Correct || alternative.Selected))
+                    {
+                        <p class="mb-0 mt-2">@alternative.Explanation</p>
+                    }
+                </label>
+            }
+        </div>
+
+        @if (_actionErrorMessage is not null)
+        {
+            <p class="text-danger mt-3" role="alert">@_actionErrorMessage</p>
+        }
+
+        <div class="d-flex gap-2 mt-4">
+            @if (_progress.CurrentQuestionIndex > 0)
+            {
+                <button class="btn btn-outline-secondary" @onclick="BackAsync" disabled="@_isPersisting">Back</button>
+            }
+
+            @if (!isAnswered)
+            {
+                <button class="btn btn-primary" @onclick="AnswerAsync" disabled="@(!HasSelection || _isPersisting)">
+                    Answer
+                </button>
+            }
+            else
+            {
+                <button class="btn btn-primary" @onclick="ContinueAsync" disabled="@_isPersisting">
+                    @(_progress.CurrentQuestionIndex == _quiz.Questions.Length - 1 ? "See results" : "Continue")
+                </button>
+            }
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter]
+    public EventCallback<Quiz> OnCompleted { get; set; }
+
+    private string? _actionErrorMessage;
+    private bool _isLoading = true;
+    private bool _isPersisting;
+    private string? _loadErrorMessage;
+    private Quiz? _quiz;
+    private QuizProgressState? _progress;
+
+    private bool HasSelection => _quiz is not null
+        && _progress is not null
+        && _quiz.Questions[_progress.CurrentQuestionIndex].Alternatives.Any(alternative => alternative.Selected);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            _quiz = await SessionStorage.GetAsync<Quiz>(SessionStorageKeys.CurrentQuiz);
+            if (_quiz is null || _quiz.Questions.Length == 0)
+            {
+                throw new InvalidOperationException("No active quiz is available.");
+            }
+
+            _progress = await SessionStorage.GetAsync<QuizProgressState>(SessionStorageKeys.QuizProgress);
+            if (_progress is null || _progress.Answered.Length != _quiz.Questions.Length)
+            {
+                _progress = new QuizProgressState { Answered = new bool[_quiz.Questions.Length] };
+            }
+
+            _progress.CurrentQuestionIndex = Math.Clamp(_progress.CurrentQuestionIndex, 0, _quiz.Questions.Length - 1);
+        }
+        catch (Exception)
+        {
+            _loadErrorMessage = "Your quiz could not be loaded. Return to the menu and start again.";
+        }
+        finally
+        {
+            _isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    private void SelectAlternative(int selectedIndex)
+    {
+        if (_quiz is null || _progress is null || _progress.Answered[_progress.CurrentQuestionIndex])
+        {
+            return;
+        }
+
+        var alternatives = _quiz.Questions[_progress.CurrentQuestionIndex].Alternatives;
+        for (var index = 0; index < alternatives.Length; index++)
+        {
+            alternatives[index].Selected = index == selectedIndex;
+        }
+    }
+
+    private async Task AnswerAsync()
+    {
+        if (_progress is null || !HasSelection)
+        {
+            return;
+        }
+
+        _progress.Answered[_progress.CurrentQuestionIndex] = true;
+        await PersistQuizAsync();
+    }
+
+    private async Task ContinueAsync()
+    {
+        if (_quiz is null || _progress is null)
+        {
+            return;
+        }
+
+        if (_progress.CurrentQuestionIndex == _quiz.Questions.Length - 1)
+        {
+            await OnCompleted.InvokeAsync(_quiz);
+            return;
+        }
+
+        _progress.CurrentQuestionIndex++;
+        await PersistProgressAsync();
+    }
+
+    private async Task BackAsync()
+    {
+        if (_progress is null || _progress.CurrentQuestionIndex == 0)
+        {
+            return;
+        }
+
+        _progress.CurrentQuestionIndex--;
+        await PersistProgressAsync();
+    }
+
+    private async Task PersistQuizAsync()
+    {
+        if (_quiz is null)
+        {
+            return;
+        }
+
+        _isPersisting = true;
+        _actionErrorMessage = null;
+
+        try
+        {
+            await SessionStorage.SetAsync(SessionStorageKeys.CurrentQuiz, _quiz);
+            await PersistProgressAsync();
+        }
+        catch (Exception)
+        {
+            _actionErrorMessage = "Your answer could not be saved. Please try again.";
+        }
+        finally
+        {
+            _isPersisting = false;
+        }
+    }
+
+    private async Task PersistProgressAsync()
+    {
+        if (_progress is null)
+        {
+            return;
+        }
+
+        _isPersisting = true;
+        _actionErrorMessage = null;
+
+        try
+        {
+            await SessionStorage.SetAsync(SessionStorageKeys.QuizProgress, _progress);
+        }
+        catch (Exception)
+        {
+            _actionErrorMessage = "Your quiz progress could not be saved. Please try again.";
+        }
+        finally
+        {
+            _isPersisting = false;
+        }
+    }
+
+    private static string GetAlternativeClass(Alternative alternative, bool isAnswered)
+    {
+        if (!isAnswered)
+        {
+            return string.Empty;
+        }
+
+        if (alternative.Correct)
+        {
+            return "border-success bg-success-subtle";
+        }
+
+        return alternative.Selected ? "border-danger bg-danger-subtle" : string.Empty;
+    }
+}

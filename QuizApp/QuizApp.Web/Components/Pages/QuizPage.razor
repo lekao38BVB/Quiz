@@ -1,0 +1,206 @@
+@page "/quiz"
+@rendermode InteractiveServer
+@inject QuizApiClient QuizApi
+@inject SessionStorageService SessionStorage
+@inject NavigationManager Navigation
+
+<PageTitle>Quiz</PageTitle>
+
+@if (!_isReady)
+{
+    <p>Loading your quiz...</p>
+}
+else if (_loadErrorMessage is not null)
+{
+    <div class="alert alert-danger" role="alert">
+        <p>@_loadErrorMessage</p>
+        <a class="btn btn-outline-danger" href="/menu">Back to menu</a>
+    </div>
+}
+else if (_hasStarted)
+{
+    <QuizControl @key="_quizControlKey" OnCompleted="FinishQuizAsync" />
+
+    @if (_finishErrorMessage is not null)
+    {
+        <div class="alert alert-danger mt-3" role="alert">@_finishErrorMessage</div>
+    }
+}
+else if (_template is not null)
+{
+    <section class="col-md-8 col-lg-6">
+        <h1>@_template.Category quiz</h1>
+        <p>This quiz contains @_template.Questions question@(_template.Questions == 1 ? string.Empty : "s").</p>
+        @if (_startErrorMessage is not null)
+        {
+            <p class="text-danger" role="alert">@_startErrorMessage</p>
+        }
+        <button class="btn btn-primary" @onclick="StartQuizAsync" disabled="@_isStarting">
+            @(_isStarting ? "Starting..." : "Start quiz")
+        </button>
+        <a class="btn btn-link" href="/menu">Back to menu</a>
+    </section>
+}
+
+@if (_showResult && _result is not null)
+{
+    <div class="modal d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="quiz-result-title">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="quiz-result-title">Quiz results</h2>
+                </div>
+                <div class="modal-body">
+                    <p>@GetResultMessage(_result.Percentage)</p>
+                    <p>Score: @_result.Score</p>
+                    <p>Percentage: @_result.Percentage%</p>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" @onclick="GoToMenuAsync" disabled="@_isFinishing">Back to menu</button>
+                    <button class="btn btn-primary" @onclick="RetakeAsync" disabled="@_isFinishing">Retake quiz</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="modal-backdrop show"></div>
+}
+
+@code {
+    private QuizTemplate? _template;
+    private Quiz? _result;
+    private string? _finishErrorMessage;
+    private string? _loadErrorMessage;
+    private string? _startErrorMessage;
+    private bool _hasStarted;
+    private bool _isFinishing;
+    private bool _isReady;
+    private bool _isStarting;
+    private bool _showResult;
+    private Guid _quizControlKey = Guid.NewGuid();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            var user = await SessionStorage.GetStringAsync(SessionStorageKeys.User);
+            _template = await SessionStorage.GetAsync<QuizTemplate>(SessionStorageKeys.QuizTemplate);
+            var currentQuiz = await SessionStorage.GetAsync<Quiz>(SessionStorageKeys.CurrentQuiz);
+
+            if (string.IsNullOrWhiteSpace(user))
+            {
+                _loadErrorMessage = "Enter your name on the welcome page before taking a quiz.";
+            }
+            else if (_template is null)
+            {
+                _loadErrorMessage = "Choose a quiz from the menu before starting.";
+            }
+            else if (currentQuiz is not null)
+            {
+                _hasStarted = true;
+            }
+        }
+        catch (Exception)
+        {
+            _loadErrorMessage = "Your saved quiz could not be loaded. Return to the menu and choose a quiz again.";
+        }
+        finally
+        {
+            _isReady = true;
+            StateHasChanged();
+        }
+    }
+
+    private async Task StartQuizAsync()
+    {
+        if (_template is null)
+        {
+            return;
+        }
+
+        _isStarting = true;
+        _startErrorMessage = null;
+
+        try
+        {
+            await SessionStorage.RemoveAsync(SessionStorageKeys.CurrentQuiz);
+            await SessionStorage.RemoveAsync(SessionStorageKeys.QuizProgress);
+
+            var quiz = await QuizApi.StartQuizAsync(_template);
+            if (quiz.Questions.Length == 0)
+            {
+                throw new InvalidOperationException("The quiz service returned no questions.");
+            }
+
+            await SessionStorage.SetAsync(SessionStorageKeys.CurrentQuiz, quiz);
+            await SessionStorage.SetAsync(
+                SessionStorageKeys.QuizProgress,
+                new QuizProgressState { Answered = new bool[quiz.Questions.Length] });
+
+            _hasStarted = true;
+            _quizControlKey = Guid.NewGuid();
+        }
+        catch (Exception)
+        {
+            _startErrorMessage = "The quiz could not be started. Please try again.";
+        }
+        finally
+        {
+            _isStarting = false;
+        }
+    }
+
+    private async Task FinishQuizAsync(Quiz quiz)
+    {
+        _isFinishing = true;
+        _finishErrorMessage = null;
+
+        try
+        {
+            var user = await SessionStorage.GetStringAsync(SessionStorageKeys.User);
+            if (string.IsNullOrWhiteSpace(user))
+            {
+                throw new InvalidOperationException("A user name is required to finish a quiz.");
+            }
+
+            quiz.User = user;
+            _result = await QuizApi.FinishQuizAsync(quiz);
+            _showResult = true;
+        }
+        catch (Exception)
+        {
+            _finishErrorMessage = "Your quiz could not be submitted. Please try again.";
+        }
+        finally
+        {
+            _isFinishing = false;
+        }
+    }
+
+    private async Task RetakeAsync()
+    {
+        _showResult = false;
+        _result = null;
+        _hasStarted = false;
+        await StartQuizAsync();
+    }
+
+    private async Task GoToMenuAsync()
+    {
+        await SessionStorage.RemoveAsync(SessionStorageKeys.CurrentQuiz);
+        await SessionStorage.RemoveAsync(SessionStorageKeys.QuizProgress);
+        Navigation.NavigateTo("/menu");
+    }
+
+    private static string GetResultMessage(int percentage) => percentage switch
+    {
+        <= 40 => "Keep going - every attempt is a chance to learn.",
+        <= 80 => "Keep up the good work!",
+        <= 99 => "Great job!",
+        _ => "You nailed it!"
+    };
+}
